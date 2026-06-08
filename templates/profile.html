@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}پروفایل | Lux Perfume{% endblock %}
+
+{% block content %}
+<div class="page-header page-header-sm">
+  <div class="container">
+    <h1>پروفایل من</h1>
+  </div>
+</div>
+
+<section class="profile-section">
+  <div class="container">
+    <div class="profile-layout">
+
+      <!-- Sidebar -->
+      <aside class="profile-sidebar">
+        <div class="profile-avatar-big">
+          <div class="avatar-circle">{{ current_user.name[0] }}</div>
+          <h3>{{ current_user.name }}</h3>
+          <span>{{ current_user.email }}</span>
+        </div>
+        <nav class="profile-nav">
+          <a href="{{ url_for('profile') }}" class="profile-nav-link active">
+            <i class="fas fa-user"></i> اطلاعات شخصی
+          </a>
+          <a href="{{ url_for('orders') }}" class="profile-nav-link">
+            <i class="fas fa-box"></i> سفارش‌های من
+          </a>
+          <a href="{{ url_for('wishlist') }}" class="profile-nav-link">
+            <i class="fas fa-heart"></i> علاقه‌مندی‌ها
+          </a>
+          <a href="{{ url_for('logout') }}" class="profile-nav-link text-danger">
+            <i class="fas fa-sign-out-alt"></i> خروج
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Profile Form -->
+      <div class="profile-content">
+        <form method="POST" class="profile-form">
+          <div class="checkout-card">
+            <h3>اطلاعات شخصی</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>نام کامل</label>
+                <input type="text" name="name" value="{{ current_user.name }}" required>
+              </div>
+              <div class="form-group">
+                <label>ایمیل</label>
+                <input type="email" value="{{ current_user.email }}" readonly class="input-readonly">
+              </div>
+              <div class="form-group">
+                <label>شماره موبایل</label>
+                <input type="tel" name="phone" value="{{ current_user.phone or '' }}" placeholder="۰۹۱۲...">
+              </div>
+              <div class="form-group form-full">
+                <label>آدرس</label>
+                <textarea name="address" rows="3" placeholder="آدرس پیش‌فرض ارسال...">{{ current_user.address or '' }}</textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="checkout-card">
+            <h3>تغییر رمز عبور</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>رمز عبور جدید</label>
+                <input type="password" name="new_password" placeholder="در صورت تمایل به تغییر">
+              </div>
+              <div class="form-group">
+                <label>تکرار رمز عبور</label>
+                <input type="password" placeholder="تکرار رمز جدید">
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary">
+            <i class="fas fa-save"></i> ذخیره تغییرات
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

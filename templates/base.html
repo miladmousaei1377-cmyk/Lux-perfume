@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Lux Perfume | خانه عطر{% endblock %}</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+  <!-- Icons & Libraries -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ══ Loading Screen ══════════════════════════════════════════════════════ -->
+<div id="loader">
+  <div class="loader-inner">
+    <div class="loader-logo">
+      <span class="loader-l">L</span><span class="loader-u">U</span><span class="loader-x">X</span>
+    </div>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+  </div>
+</div>
+
+<!-- ══ Navbar ═════════════════════════════════════════════════════════════ -->
+<nav class="navbar" id="navbar">
+  <div class="nav-container">
+    <a href="{{ url_for('index') }}" class="nav-logo">
+      <span class="logo-lux">LUX</span>
+      <span class="logo-perfume">PERFUME</span>
+    </a>
+
+    <div class="nav-links" id="navLinks">
+      <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">خانه</a>
+      <div class="nav-dropdown">
+        <a href="{{ url_for('products') }}" class="nav-link">محصولات <i class="fas fa-chevron-down"></i></a>
+        <div class="dropdown-menu">
+          {% for cat in categories %}
+          <a href="{{ url_for('products', category=cat.id) }}" class="dropdown-item">
+            <i class="{{ cat.icon }}"></i> {{ cat.name_fa }}
+          </a>
+          {% endfor %}
+          <a href="{{ url_for('products', sort='newest') }}" class="dropdown-item">
+            <i class="fas fa-star"></i> جدیدترین‌ها
+          </a>
+          <a href="{{ url_for('products', sort='price_asc') }}" class="dropdown-item">
+            <i class="fas fa-tag"></i> ارزان‌ترین
+          </a>
+        </div>
+      </div>
+      <a href="{{ url_for('products') }}?is_featured=1" class="nav-link">پیشنهاد ویژه</a>
+      <a href="#brands-section" class="nav-link">برندها</a>
+      <a href="#contact-section" class="nav-link">تماس</a>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="nav-search">
+      <input type="text" id="searchInput" placeholder="جستجوی عطر یا برند..." autocomplete="off">
+      <button class="search-btn"><i class="fas fa-search"></i></button>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <div class="nav-actions">
+      {% if current_user.is_authenticated %}
+      <div class="nav-dropdown">
+        <button class="nav-icon-btn">
+          <i class="fas fa-user-circle"></i>
+          <span class="nav-user-name">{{ current_user.name.split()[0] }}</span>
+        </button>
+        <div class="dropdown-menu dropdown-user">
+          <a href="{{ url_for('profile') }}" class="dropdown-item"><i class="fas fa-user"></i> پروفایل</a>
+          <a href="{{ url_for('orders') }}" class="dropdown-item"><i class="fas fa-box"></i> سفارش‌ها</a>
+          <a href="{{ url_for('wishlist') }}" class="dropdown-item"><i class="fas fa-heart"></i> علاقه‌مندی‌ها</a>
+          {% if current_user.is_admin %}
+          <a href="{{ url_for('admin_dashboard') }}" class="dropdown-item admin-link"><i class="fas fa-cog"></i> پنل مدیریت</a>
+          {% endif %}
+          <hr>
+          <a href="{{ url_for('logout') }}" class="dropdown-item text-danger"><i class="fas fa-sign-out-alt"></i> خروج</a>
+        </div>
+      </div>
+      {% else %}
+      <a href="{{ url_for('login') }}" class="nav-icon-btn"><i class="fas fa-user"></i></a>
+      {% endif %}
+
+      <a href="{{ url_for('wishlist') }}" class="nav-icon-btn">
+        <i class="fas fa-heart"></i>
+      </a>
+
+      <a href="{{ url_for('cart') }}" class="nav-icon-btn cart-btn">
+        <i class="fas fa-shopping-bag"></i>
+        <span class="cart-badge" id="cartBadge">{{ cart_count }}</span>
+      </a>
+    </div>
+
+    <button class="hamburger" id="hamburger">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- ══ Flash Messages ══════════════════════════════════════════════════════ -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container" id="flashContainer">
+  {% for cat, msg in messages %}
+  <div class="flash-msg flash-{{ cat }}">
+    <i class="fas fa-{% if cat == 'success' %}check-circle{% elif cat == 'danger' %}exclamation-circle{% elif cat == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+    {{ msg }}
+    <button onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- ══ Main Content ════════════════════════════════════════════════════════ -->
+<main>
+{% block content %}{% endblock %}
+</main>
+
+<!-- ══ Footer ═════════════════════════════════════════════════════════════ -->
+<footer class="footer" id="contact-section">
+  <div class="footer-top">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="footer-logo">LUX<span>PERFUME</span></div>
+        <p>خانه عطرهای لوکس جهانی. کیفیت اصیل، تجربه‌ای ماندگار.</p>
+        <div class="footer-socials">
+          <a href="#"><i class="fab fa-instagram"></i></a>
+          <a href="#"><i class="fab fa-telegram"></i></a>
+          <a href="#"><i class="fab fa-whatsapp"></i></a>
+          <a href="#"><i class="fab fa-twitter"></i></a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>دسترسی سریع</h4>
+        <ul>
+          <li><a href="{{ url_for('index') }}">صفحه اصلی</a></li>
+          <li><a href="{{ url_for('products') }}">همه محصولات</a></li>
+          <li><a href="{{ url_for('products', gender='women') }}">عطرهای زنانه</a></li>
+          <li><a href="{{ url_for('products', gender='men') }}">عطرهای مردانه</a></li>
+          <li><a href="{{ url_for('products', gender='unisex') }}">یونیسکس</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>خدمات مشتری</h4>
+        <ul>
+          <li><a href="#">راهنمای خرید</a></li>
+          <li><a href="#">شرایط بازگشت</a></li>
+          <li><a href="#">پیگیری سفارش</a></li>
+          <li><a href="#">سوالات متداول</a></li>
+          <li><a href="{{ url_for('orders') }}">سابقه سفارشات</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>تماس با ما</h4>
+        <div class="footer-contact">
+          <p><i class="fas fa-phone"></i> ۰۲۱-۸۸۸۸-۱۱۱۱</p>
+          <p><i class="fas fa-envelope"></i> info@luxperfume.ir</p>
+          <p><i class="fas fa-map-marker-alt"></i> تهران، خیابان ولیعصر</p>
+          <p><i class="fas fa-clock"></i> شنبه تا پنجشنبه ۹-۱۸</p>
+        </div>
+        <div class="footer-newsletter">
+          <input type="email" placeholder="ایمیل برای خبرنامه...">
+          <button>ثبت</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <p>© ۱۴۰۳ Lux Perfume. تمامی حقوق محفوظ است.</p>
+    <div class="footer-payment">
+      <i class="fab fa-cc-visa"></i>
+      <i class="fab fa-cc-mastercard"></i>
+      <i class="fas fa-shield-alt"></i>
+    </div>
+  </div>
+</footer>
+
+<!-- ══ Cart Drawer ═════════════════════════════════════════════════════════ -->
+<div class="cart-overlay" id="cartOverlay"></div>
+
+<!-- ══ Toast Notification ═════════════════════════════════════════════════ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Scroll-to-top -->
+<button class="scroll-top" id="scrollTop"><i class="fas fa-chevron-up"></i></button>
+
+<!-- Scripts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollToPlugin.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,477 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.name }} | Lux Perfume{% endblock %}
+
+{% block content %}
+
+<div class="page-header page-header-sm">
+  <div class="container">
+    <nav class="breadcrumb">
+      <a href="{{ url_for('index') }}">خانه</a>
+      <i class="fas fa-chevron-left"></i>
+      <a href="{{ url_for('products') }}">محصولات</a>
+      <i class="fas fa-chevron-left"></i>
+      <span>{{ product.name }}</span>
+    </nav>
+  </div>
+</div>
+
+<section class="product-detail-section">
+  <div class="container">
+    <div class="product-detail-grid">
+
+      <!-- Image Gallery -->
+      <div class="product-gallery">
+        <div class="gallery-main" id="galleryMain">
+          <div class="gallery-3d-wrap" id="gallery3d">
+            <img src="{{ product.image_url }}" alt="{{ product.name }}" class="gallery-img active" id="mainImg">
+            <div class="gallery-badge-wrap">
+              {% if product.discount_pct > 0 %}
+              <span class="badge badge-sale">{{ product.discount_pct }}% تخفیف</span>
+              {% endif %}
+              {% if product.is_new %}<span class="badge badge-new">جدید</span>{% endif %}
+              {% if product.is_bestseller %}<span class="badge badge-best">پرفروش</span>{% endif %}
+            </div>
+            <div class="gallery-shine"></div>
+          </div>
+          <canvas id="productCanvas3d" width="500" height="500"></canvas>
+        </div>
+
+        <div class="gallery-thumbs">
+          <div class="thumb active" onclick="changeImg('{{ product.image_url }}', this)">
+            <img src="{{ product.image_url }}" alt="">
+          </div>
+          {% if product.image_url_2 %}
+          <div class="thumb" onclick="changeImg('{{ product.image_url_2 }}', this)">
+            <img src="{{ product.image_url_2 }}" alt="">
+          </div>
+          {% endif %}
+          {% if product.image_url_3 %}
+          <div class="thumb" onclick="changeImg('{{ product.image_url_3 }}', this)">
+            <img src="{{ product.image_url_3 }}" alt="">
+          </div>
+          {% endif %}
+          <div class="thumb thumb-3d" onclick="show3DView()" title="نمای سه‌بعدی">
+            <div class="thumb-3d-icon">3D</div>
+          </div>
+        </div>
+
+        <div class="gallery-actions">
+          <button class="wishlist-btn-lg {% if product.id in wishlist_ids %}active{% endif %}"
+                  onclick="toggleWishlist({{ product.id }}, this)">
+            <i class="fas fa-heart"></i>
+            {% if product.id in wishlist_ids %}حذف از علاقه‌مندی{% else %}افزودن به علاقه‌مندی{% endif %}
+          </button>
+          <button class="share-btn" onclick="shareProduct()">
+            <i class="fas fa-share-alt"></i> اشتراک‌گذاری
+          </button>
+        </div>
+      </div>
+
+      <!-- Product Info -->
+      <div class="product-info-panel">
+        <div class="product-info-sticky">
+          <div class="product-brand-badge">{{ product.brand }}</div>
+          <h1 class="detail-title">{{ product.name }}</h1>
+
+          <div class="detail-rating">
+            <div class="stars">
+              {% for i in range(5) %}
+              <i class="fas fa-star {% if i < product.rating|int %}star-filled{% endif %}"></i>
+              {% endfor %}
+            </div>
+            <span class="rating-value">{{ product.rating }}</span>
+            <span class="rating-count">({{ product.reviews_count }} نظر)</span>
+            <a href="#reviews-section" class="rating-link">مشاهده نظرات</a>
+          </div>
+
+          <!-- Price -->
+          <div class="detail-price">
+            <div class="price-main">
+              <span class="price-big">{{ '{:,.0f}'.format(product.price) }}</span>
+              <span class="price-unit">تومان</span>
+            </div>
+            {% if product.original_price %}
+            <div class="price-original-wrap">
+              <span class="price-original">{{ '{:,.0f}'.format(product.original_price) }} تومان</span>
+              <span class="discount-badge">{{ product.discount_pct }}% تخفیف</span>
+            </div>
+            {% endif %}
+          </div>
+
+          <!-- Meta Info -->
+          <div class="detail-meta">
+            <div class="meta-row">
+              <span class="meta-label"><i class="fas fa-flask"></i> حجم:</span>
+              <span class="meta-value">{{ product.size_ml }} ml</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label"><i class="fas fa-user"></i> جنسیت:</span>
+              <span class="meta-value">
+                {{ product.gender|replace('women','زنانه')|replace('men','مردانه')|replace('unisex','یونیسکس') }}
+              </span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label"><i class="fas fa-tag"></i> دسته:</span>
+              <span class="meta-value">{{ product.category.name_fa if product.category else '—' }}</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label"><i class="fas fa-box-open"></i> موجودی:</span>
+              <span class="meta-value {% if product.stock > 10 %}text-success{% elif product.stock > 0 %}text-warning{% else %}text-danger{% endif %}">
+                {% if product.stock > 10 %}موجود{% elif product.stock > 0 %}محدود ({{ product.stock }}){% else %}ناموجود{% endif %}
+              </span>
+            </div>
+          </div>
+
+          <!-- Scent Notes -->
+          {% if product.top_note or product.heart_note or product.base_note %}
+          <div class="scent-notes-panel">
+            <h4><i class="fas fa-wind"></i> نت‌های عطر</h4>
+            <div class="notes-pyramid">
+              {% if product.top_note %}
+              <div class="note-row note-top">
+                <div class="note-icon">🌟</div>
+                <div class="note-content">
+                  <span class="note-type">نت سر</span>
+                  <span class="note-values">{{ product.top_note }}</span>
+                </div>
+              </div>
+              {% endif %}
+              {% if product.heart_note %}
+              <div class="note-row note-heart">
+                <div class="note-icon">🌸</div>
+                <div class="note-content">
+                  <span class="note-type">نت قلب</span>
+                  <span class="note-values">{{ product.heart_note }}</span>
+                </div>
+              </div>
+              {% endif %}
+              {% if product.base_note %}
+              <div class="note-row note-base">
+                <div class="note-icon">🌿</div>
+                <div class="note-content">
+                  <span class="note-type">نت پایه</span>
+                  <span class="note-values">{{ product.base_note }}</span>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Quantity & Add to Cart -->
+          <div class="detail-add-cart">
+            <div class="qty-control">
+              <button onclick="changeQty(-1)" class="qty-btn">−</button>
+              <span id="qtyDisplay">1</span>
+              <button onclick="changeQty(1)" class="qty-btn">+</button>
+            </div>
+            <button class="btn-add-cart-lg" onclick="addToCartDetail({{ product.id }})">
+              <i class="fas fa-shopping-bag"></i>
+              افزودن به سبد خرید
+            </button>
+          </div>
+
+          <button class="btn-buy-now" onclick="buyNow({{ product.id }})">
+            خرید فوری
+          </button>
+
+          <!-- Trust Badges -->
+          <div class="trust-badges">
+            <div class="trust-item"><i class="fas fa-certificate"></i><span>اصل ۱۰۰٪</span></div>
+            <div class="trust-item"><i class="fas fa-shipping-fast"></i><span>ارسال سریع</span></div>
+            <div class="trust-item"><i class="fas fa-undo"></i><span>۷ روز مرجوعی</span></div>
+            <div class="trust-item"><i class="fas fa-lock"></i><span>پرداخت امن</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product Tabs -->
+    <div class="product-tabs" id="product-tabs">
+      <div class="tabs-nav">
+        <button class="tab-btn active" onclick="switchTab('desc', this)">توضیحات</button>
+        <button class="tab-btn" onclick="switchTab('specs', this)">مشخصات</button>
+        <button class="tab-btn" onclick="switchTab('reviews', this)" id="reviewsTab">
+          نظرات <span class="tab-count">{{ reviews|length }}</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('shipping', this)">ارسال و بازگشت</button>
+      </div>
+
+      <div class="tab-content active" id="tab-desc">
+        <div class="description-content">
+          <p>{{ product.description }}</p>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-specs">
+        <table class="specs-table">
+          <tr><th>نام</th><td>{{ product.name }}</td></tr>
+          <tr><th>برند</th><td>{{ product.brand }}</td></tr>
+          <tr><th>حجم</th><td>{{ product.size_ml }} ml</td></tr>
+          <tr><th>جنسیت</th><td>{{ product.gender|replace('women','زنانه')|replace('men','مردانه')|replace('unisex','یونیسکس') }}</td></tr>
+          {% if product.top_note %}<tr><th>نت سر</th><td>{{ product.top_note }}</td></tr>{% endif %}
+          {% if product.heart_note %}<tr><th>نت قلب</th><td>{{ product.heart_note }}</td></tr>{% endif %}
+          {% if product.base_note %}<tr><th>نت پایه</th><td>{{ product.base_note }}</td></tr>{% endif %}
+          <tr><th>کد محصول</th><td>LUX-{{ '%04d'|format(product.id) }}</td></tr>
+        </table>
+      </div>
+
+      <div class="tab-content" id="tab-reviews" id="reviews-section">
+        <div class="reviews-section">
+          <div class="reviews-summary">
+            <div class="rating-big">
+              <span class="rating-number">{{ product.rating }}</span>
+              <div class="rating-stars">
+                {% for i in range(5) %}
+                <i class="fas fa-star {% if i < product.rating|int %}star-filled{% endif %}"></i>
+                {% endfor %}
+              </div>
+              <span class="rating-total">از {{ reviews|length }} نظر</span>
+            </div>
+          </div>
+
+          <!-- Add Review Form -->
+          {% if current_user.is_authenticated and not user_reviewed %}
+          <div class="add-review-form">
+            <h4>نظر خود را بنویسید</h4>
+            <div class="star-rating-input" id="starInput">
+              {% for i in range(5, 0, -1) %}
+              <input type="radio" name="rating" id="star{{ i }}" value="{{ i }}">
+              <label for="star{{ i }}"><i class="fas fa-star"></i></label>
+              {% endfor %}
+            </div>
+            <textarea id="reviewComment" placeholder="نظر خود را بنویسید..." rows="4"></textarea>
+            <button class="btn-primary" onclick="submitReview({{ product.id }})">ثبت نظر</button>
+          </div>
+          {% elif not current_user.is_authenticated %}
+          <div class="review-login-prompt">
+            <p><a href="{{ url_for('login') }}">وارد شوید</a> تا نظر بدهید</p>
+          </div>
+          {% endif %}
+
+          <!-- Reviews List -->
+          <div class="reviews-list" id="reviewsList">
+            {% for r in reviews %}
+            <div class="review-item">
+              <div class="review-header">
+                <div class="reviewer-avatar">{{ r.user.name[0] }}</div>
+                <div class="reviewer-info">
+                  <strong>{{ r.user.name }}</strong>
+                  <span>{{ r.created_at.strftime('%Y/%m/%d') }}</span>
+                </div>
+                <div class="review-stars">
+                  {% for i in range(r.rating) %}<i class="fas fa-star star-filled"></i>{% endfor %}
+                  {% for i in range(5 - r.rating) %}<i class="fas fa-star"></i>{% endfor %}
+                </div>
+              </div>
+              <p class="review-text">{{ r.comment }}</p>
+            </div>
+            {% else %}
+            <div class="no-reviews">
+              <i class="fas fa-comment-slash"></i>
+              <p>هنوز نظری ثبت نشده. اولین نفر باشید!</p>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-shipping">
+        <div class="shipping-info">
+          <div class="shipping-item">
+            <i class="fas fa-shipping-fast"></i>
+            <div>
+              <h4>ارسال سریع</h4>
+              <p>سفارش‌های بالای ۲ میلیون تومان رایگان - سایر موارد ۵۰ هزار تومان</p>
+            </div>
+          </div>
+          <div class="shipping-item">
+            <i class="fas fa-clock"></i>
+            <div>
+              <h4>زمان ارسال</h4>
+              <p>۱-۳ روز کاری برای تهران - ۳-۷ روز سایر شهرها</p>
+            </div>
+          </div>
+          <div class="shipping-item">
+            <i class="fas fa-undo-alt"></i>
+            <div>
+              <h4>شرایط مرجوعی</h4>
+              <p>در صورت آسیب دیدگی یا مغایرت ۷ روز فرصت مرجوعی دارید</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Related Products -->
+{% if related %}
+<section class="section related-section">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">پیشنهاد</span>
+      <h2 class="section-title">محصولات مرتبط</h2>
+    </div>
+    <div class="products-grid">
+      {% for p in related %}
+      <div class="product-card">
+        <div class="product-card-inner" data-tilt>
+          <div class="product-image-wrap">
+            <img src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy" class="product-img">
+            <div class="product-actions-float">
+              <button class="action-btn wishlist-btn {% if p.id in wishlist_ids %}active{% endif %}"
+                      onclick="toggleWishlist({{ p.id }}, this)"><i class="fas fa-heart"></i></button>
+              <a href="{{ url_for('product_detail', pid=p.id) }}" class="action-btn"><i class="fas fa-eye"></i></a>
+              <button class="action-btn" onclick="addToCart({{ p.id }})"><i class="fas fa-shopping-bag"></i></button>
+            </div>
+          </div>
+          <div class="product-info">
+            <span class="product-brand">{{ p.brand }}</span>
+            <h3 class="product-name"><a href="{{ url_for('product_detail', pid=p.id) }}">{{ p.name }}</a></h3>
+            <div class="product-price">
+              <span class="price-current">{{ '{:,.0f}'.format(p.price) }} تومان</span>
+            </div>
+            <button class="btn-add-cart" onclick="addToCart({{ p.id }})">
+              <i class="fas fa-shopping-bag"></i> افزودن
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let qty = 1;
+
+function changeQty(delta) {
+  qty = Math.max(1, qty + delta);
+  document.getElementById('qtyDisplay').textContent = qty;
+}
+
+function addToCartDetail(pid) {
+  addToCart(pid, qty);
+}
+
+function buyNow(pid) {
+  addToCart(pid, qty, true);
+}
+
+function changeImg(url, el) {
+  document.getElementById('mainImg').src = url;
+  document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('gallery3d').style.display = 'block';
+  document.getElementById('productCanvas3d').style.display = 'none';
+}
+
+function show3DView() {
+  document.getElementById('gallery3d').style.display = 'none';
+  const canvas = document.getElementById('productCanvas3d');
+  canvas.style.display = 'block';
+  document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+  document.querySelector('.thumb-3d').classList.add('active');
+  initProduct3D(canvas, '{{ product.color_hex }}');
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function submitReview(pid) {
+  const ratingInput = document.querySelector('input[name="rating"]:checked');
+  const comment = document.getElementById('reviewComment').value;
+  if (!ratingInput) { showToast('امتیاز را انتخاب کنید', 'warning'); return; }
+  fetch('/api/review/add', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({product_id: pid, rating: parseInt(ratingInput.value), comment})
+  }).then(r => r.json()).then(d => {
+    showToast(d.message, d.success ? 'success' : 'error');
+    if (d.success) setTimeout(() => location.reload(), 1500);
+  });
+}
+
+function shareProduct() {
+  if (navigator.share) {
+    navigator.share({ title: '{{ product.name }}', url: window.location.href });
+  } else {
+    navigator.clipboard.writeText(window.location.href);
+    showToast('لینک کپی شد', 'success');
+  }
+}
+
+// 3D product viewer
+function initProduct3D(canvas, color) {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(0, 0, 3);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setSize(500, 500);
+  renderer.setPixelRatio(window.devicePixelRatio);
+
+  const hex = color.replace('#','');
+  const r = parseInt(hex.substr(0,2),16)/255;
+  const g = parseInt(hex.substr(2,2),16)/255;
+  const b = parseInt(hex.substr(4,2),16)/255;
+
+  // Bottle body
+  const bottleGeo = new THREE.CylinderGeometry(0.4, 0.35, 1.8, 32);
+  const bottleMat = new THREE.MeshPhongMaterial({
+    color: new THREE.Color(r,g,b),
+    shininess: 150, transparent: true, opacity: 0.85,
+  });
+  const bottle = new THREE.Mesh(bottleGeo, bottleMat);
+  scene.add(bottle);
+
+  // Cap
+  const capGeo = new THREE.CylinderGeometry(0.25, 0.4, 0.4, 32);
+  const capMat = new THREE.MeshPhongMaterial({ color: 0xD4AF37, shininess: 200 });
+  const cap = new THREE.Mesh(capGeo, capMat);
+  cap.position.y = 1.1;
+  scene.add(cap);
+
+  // Nozzle
+  const nozGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.3, 16);
+  const noz = new THREE.Mesh(nozGeo, capMat);
+  noz.position.y = 1.45;
+  scene.add(noz);
+
+  // Lights
+  const ambLight = new THREE.AmbientLight(0xffffff, 0.6);
+  scene.add(ambLight);
+  const dirLight = new THREE.DirectionalLight(0xffd700, 1.2);
+  dirLight.position.set(2, 3, 2);
+  scene.add(dirLight);
+  const rimLight = new THREE.DirectionalLight(0xffffff, 0.5);
+  rimLight.position.set(-2, -1, -2);
+  scene.add(rimLight);
+
+  let mouseX = 0, mouseY = 0;
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouseX = (e.clientX - rect.left) / rect.width - 0.5;
+    mouseY = (e.clientY - rect.top) / rect.height - 0.5;
+  });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    bottle.rotation.y += 0.005 + mouseX * 0.02;
+    bottle.rotation.x += mouseY * 0.01;
+    cap.rotation.y = bottle.rotation.y;
+    noz.rotation.y = bottle.rotation.y;
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+</script>
+{% endblock %}

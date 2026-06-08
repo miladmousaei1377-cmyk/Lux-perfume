@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% block title %}پنل مدیریت | Lux Perfume{% endblock %}
+
+{% block content %}
+<div class="page-header page-header-sm">
+  <div class="container">
+    <h1><i class="fas fa-cog"></i> پنل مدیریت</h1>
+  </div>
+</div>
+
+<section class="admin-section">
+  <div class="container">
+
+    <!-- Stats -->
+    <div class="admin-stats">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#D4AF3722"><i class="fas fa-box" style="color:#D4AF37"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">محصولات</span>
+          <span class="stat-big">{{ stats.products }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#4CAF5022"><i class="fas fa-users" style="color:#4CAF50"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">کاربران</span>
+          <span class="stat-big">{{ stats.users }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#2196F322"><i class="fas fa-shopping-bag" style="color:#2196F3"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">سفارش‌ها</span>
+          <span class="stat-big">{{ stats.orders }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:#FF980022"><i class="fas fa-coins" style="color:#FF9800"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">درآمد کل</span>
+          <span class="stat-big">{{ '{:,.0f}'.format(stats.revenue) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="admin-tabs">
+      <button class="tab-btn active" onclick="switchAdminTab('products', this)">محصولات</button>
+      <button class="tab-btn" onclick="switchAdminTab('orders', this)">سفارش‌ها</button>
+      <button class="tab-btn" onclick="switchAdminTab('add', this)">افزودن محصول</button>
+    </div>
+
+    <!-- Products Tab -->
+    <div class="admin-tab-content active" id="atab-products">
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>تصویر</th>
+              <th>نام</th>
+              <th>برند</th>
+              <th>قیمت</th>
+              <th>موجودی</th>
+              <th>وضعیت</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+            <tr>
+              <td>{{ p.id }}</td>
+              <td><img src="{{ p.image_url }}" style="width:50px;height:50px;object-fit:cover;border-radius:8px"></td>
+              <td>{{ p.name }}</td>
+              <td>{{ p.brand }}</td>
+              <td>{{ '{:,.0f}'.format(p.price) }}</td>
+              <td>{{ p.stock }}</td>
+              <td>
+                {% if p.is_featured %}<span class="micro-badge gold">ویژه</span>{% endif %}
+                {% if p.is_new %}<span class="micro-badge green">جدید</span>{% endif %}
+                {% if p.is_bestseller %}<span class="micro-badge red">پرفروش</span>{% endif %}
+              </td>
+              <td>
+                <form method="POST" action="{{ url_for('admin_product_delete', pid=p.id) }}"
+                      onsubmit="return confirm('حذف محصول؟')" style="display:inline">
+                  <button type="submit" class="btn-danger-sm"><i class="fas fa-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Orders Tab -->
+    <div class="admin-tab-content" id="atab-orders">
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>کد سفارش</th>
+              <th>مشتری</th>
+              <th>مبلغ</th>
+              <th>تاریخ</th>
+              <th>وضعیت</th>
+              <th>تغییر وضعیت</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in recent_orders %}
+            <tr id="order-row-{{ o.id }}">
+              <td>{{ o.tracking_code }}</td>
+              <td>{{ o.user.name }}</td>
+              <td>{{ '{:,.0f}'.format(o.total) }}</td>
+              <td>{{ o.created_at.strftime('%Y/%m/%d') }}</td>
+              <td><span class="status-badge status-{{ o.status }}" id="status-{{ o.id }}">{{ o.status }}</span></td>
+              <td>
+                <select onchange="updateOrderStatus({{ o.id }}, this.value)" class="filter-select" style="font-size:12px;padding:4px 8px">
+                  <option value="pending" {% if o.status=='pending' %}selected{% endif %}>در انتظار</option>
+                  <option value="processing" {% if o.status=='processing' %}selected{% endif %}>پردازش</option>
+                  <option value="shipped" {% if o.status=='shipped' %}selected{% endif %}>ارسال شده</option>
+                  <option value="delivered" {% if o.status=='delivered' %}selected{% endif %}>تحویل داده شده</option>
+                  <option value="cancelled" {% if o.status=='cancelled' %}selected{% endif %}>لغو شده</option>
+                </select>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Add Product Tab -->
+    <div class="admin-tab-content" id="atab-add">
+      <form method="POST" action="{{ url_for('admin_product_add') }}" class="admin-form">
+        <div class="form-grid">
+          <div class="form-group"><label>نام محصول *</label><input type="text" name="name" required></div>
+          <div class="form-group"><label>برند *</label><input type="text" name="brand" required></div>
+          <div class="form-group"><label>قیمت (تومان) *</label><input type="number" name="price" required></div>
+          <div class="form-group"><label>قیمت اصلی</label><input type="number" name="original_price"></div>
+          <div class="form-group"><label>موجودی</label><input type="number" name="stock" value="100"></div>
+          <div class="form-group"><label>حجم (ml)</label><input type="number" name="size_ml" value="100"></div>
+          <div class="form-group">
+            <label>جنسیت</label>
+            <select name="gender" class="filter-select">
+              <option value="women">زنانه</option>
+              <option value="men">مردانه</option>
+              <option value="unisex">یونیسکس</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>دسته‌بندی</label>
+            <select name="category_id" class="filter-select">
+              {% for cat in categories %}
+              <option value="{{ cat.id }}">{{ cat.name_fa }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group"><label>URL تصویر اصلی</label><input type="text" name="image_url"></div>
+          <div class="form-group"><label>URL تصویر ۲</label><input type="text" name="image_url_2"></div>
+          <div class="form-group"><label>URL تصویر ۳</label><input type="text" name="image_url_3"></div>
+          <div class="form-group"><label>رنگ HEX</label><input type="color" name="color_hex" value="#D4AF37"></div>
+          <div class="form-group"><label>نت سر</label><input type="text" name="top_note" placeholder="برگاموت، لیمو"></div>
+          <div class="form-group"><label>نت قلب</label><input type="text" name="heart_note" placeholder="رز، یاسمن"></div>
+          <div class="form-group"><label>نت پایه</label><input type="text" name="base_note" placeholder="وانیل، صندل"></div>
+          <div class="form-group form-full">
+            <label>توضیحات</label>
+            <textarea name="description" rows="4"></textarea>
+          </div>
+          <div class="form-group form-full">
+            <div style="display:flex;gap:20px;flex-wrap:wrap">
+              <label class="filter-check"><input type="checkbox" name="is_featured"><span class="checkmark"></span> محصول ویژه</label>
+              <label class="filter-check"><input type="checkbox" name="is_new"><span class="checkmark"></span> جدید</label>
+              <label class="filter-check"><input type="checkbox" name="is_bestseller"><span class="checkmark"></span> پرفروش</label>
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary"><i class="fas fa-plus"></i> افزودن محصول</button>
+      </form>
+    </div>
+
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchAdminTab(id, btn) {
+  document.querySelectorAll('.admin-tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('atab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+function updateOrderStatus(orderId, status) {
+  fetch('/admin/order/status', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({order_id: orderId, status})
+  }).then(r => r.json()).then(d => {
+    if (d.success) showToast('وضعیت سفارش بروز شد', 'success');
+  });
+}
+</script>
+{% endblock %}

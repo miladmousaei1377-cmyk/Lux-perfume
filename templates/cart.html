@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% block title %}سبد خرید | Lux Perfume{% endblock %}
+
+{% block content %}
+
+<div class="page-header page-header-sm">
+  <div class="container">
+    <nav class="breadcrumb">
+      <a href="{{ url_for('index') }}">خانه</a>
+      <i class="fas fa-chevron-left"></i>
+      <span>سبد خرید</span>
+    </nav>
+    <h1>سبد خرید</h1>
+  </div>
+</div>
+
+<section class="cart-section">
+  <div class="container">
+    {% if items %}
+    <div class="cart-layout">
+
+      <!-- Cart Items -->
+      <div class="cart-items-wrap">
+        <div class="cart-header-row">
+          <span>محصول</span>
+          <span>قیمت</span>
+          <span>تعداد</span>
+          <span>جمع</span>
+          <span></span>
+        </div>
+
+        <div class="cart-items" id="cartItems">
+          {% for item in items %}
+          <div class="cart-item" id="cartItem-{{ item.id }}" data-id="{{ item.id }}">
+            <div class="cart-item-product">
+              <div class="cart-item-img">
+                <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}">
+              </div>
+              <div class="cart-item-info">
+                <span class="cart-item-brand">{{ item.product.brand }}</span>
+                <h4><a href="{{ url_for('product_detail', pid=item.product.id) }}">{{ item.product.name }}</a></h4>
+                {% if item.product.size_ml %}<span class="cart-item-meta">{{ item.product.size_ml }}ml</span>{% endif %}
+              </div>
+            </div>
+
+            <div class="cart-item-price">
+              {{ '{:,.0f}'.format(item.product.price) }} <small>تومان</small>
+            </div>
+
+            <div class="cart-qty-control">
+              <button onclick="updateCartItem({{ item.id }}, {{ item.quantity - 1 }})" class="qty-btn">−</button>
+              <span class="qty-val" id="qty-{{ item.id }}">{{ item.quantity }}</span>
+              <button onclick="updateCartItem({{ item.id }}, {{ item.quantity + 1 }})" class="qty-btn">+</button>
+            </div>
+
+            <div class="cart-item-total" id="total-{{ item.id }}">
+              {{ '{:,.0f}'.format(item.product.price * item.quantity) }} <small>تومان</small>
+            </div>
+
+            <button class="cart-remove-btn" onclick="removeCartItem({{ item.id }})">
+              <i class="fas fa-trash-alt"></i>
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="cart-footer-actions">
+          <a href="{{ url_for('products') }}" class="btn-ghost">
+            <i class="fas fa-arrow-right"></i> ادامه خرید
+          </a>
+        </div>
+      </div>
+
+      <!-- Cart Summary -->
+      <div class="cart-summary">
+        <h3>خلاصه سفارش</h3>
+
+        <div class="summary-rows">
+          <div class="summary-row">
+            <span>جمع محصولات</span>
+            <span id="subtotal">{{ '{:,.0f}'.format(total) }} تومان</span>
+          </div>
+          <div class="summary-row">
+            <span>هزینه ارسال</span>
+            <span id="shipping">{% if total >= 2000000 %}رایگان{% else %}۵۰٬۰۰۰ تومان{% endif %}</span>
+          </div>
+          <div class="summary-row summary-total">
+            <span>مبلغ قابل پرداخت</span>
+            <span id="grandTotal">{{ '{:,.0f}'.format(total + (0 if total >= 2000000 else 50000)) }} تومان</span>
+          </div>
+        </div>
+
+        <div class="coupon-field">
+          <input type="text" placeholder="کد تخفیف دارید؟" id="couponInput">
+          <button onclick="applyCoupon()">اعمال</button>
+        </div>
+
+        <a href="{{ url_for('checkout') }}" class="btn-primary btn-checkout">
+          <i class="fas fa-lock"></i>
+          ادامه و پرداخت
+        </a>
+
+        <div class="cart-trust">
+          <i class="fas fa-shield-alt"></i>
+          <span>پرداخت امن و رمزنگاری‌شده</span>
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+    <div class="empty-state cart-empty">
+      <div class="empty-animation">
+        <div class="empty-bag">
+          <i class="fas fa-shopping-bag"></i>
+          <div class="empty-bag-x"><i class="fas fa-times"></i></div>
+        </div>
+      </div>
+      <h2>سبد خرید شما خالی است</h2>
+      <p>هنوز محصولی به سبد خرید اضافه نکرده‌اید. کالکشن ما را ببینید!</p>
+      <a href="{{ url_for('products') }}" class="btn-primary">
+        <i class="fas fa-shopping-bag"></i> شروع خرید
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateCartItem(itemId, qty) {
+  fetch('/api/cart/update', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({item_id: itemId, quantity: qty})
+  }).then(r => r.json()).then(d => {
+    if (!d.success) return;
+    if (qty <= 0) {
+      document.getElementById('cartItem-' + itemId)?.remove();
+      if (!document.querySelector('.cart-item')) location.reload();
+    } else {
+      document.getElementById('qty-' + itemId).textContent = qty;
+    }
+    document.getElementById('cartBadge').textContent = d.cart_count;
+    document.getElementById('subtotal').textContent = d.total.toLocaleString('fa-IR') + ' تومان';
+    const shipping = d.total >= 2000000 ? 0 : 50000;
+    document.getElementById('shipping').textContent = shipping === 0 ? 'رایگان' : '۵۰٬۰۰۰ تومان';
+    document.getElementById('grandTotal').textContent = (d.total + shipping).toLocaleString('fa-IR') + ' تومان';
+  });
+}
+
+function removeCartItem(itemId) {
+  fetch('/api/cart/remove/' + itemId, {method: 'DELETE'})
+    .then(r => r.json()).then(d => {
+      document.getElementById('cartItem-' + itemId)?.remove();
+      document.getElementById('cartBadge').textContent = d.cart_count;
+      if (!document.querySelector('.cart-item')) location.reload();
+    });
+}
+
+function applyCoupon() {
+  const code = document.getElementById('couponInput').value;
+  showToast('کد تخفیف معتبر نیست', 'error');
+}
+</script>
+{% endblock %}

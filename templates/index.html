@@ -1,0 +1,509 @@
+{% extends 'base.html' %}
+{% block title %}Lux Perfume | خانه عطرهای لوکس{% endblock %}
+
+{% block content %}
+
+<!-- ══ Hero Section 3D ════════════════════════════════════════════════════ -->
+<section class="hero" id="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="hero-particles" id="particles"></div>
+
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span>✦ Collection 2024 ✦</span>
+    </div>
+    <h1 class="hero-title">
+      <span class="hero-line1" data-text="رایحه‌ای">رایحه‌ای</span>
+      <span class="hero-line2">که <em>شما را</em></span>
+      <span class="hero-line3">به یاد می‌آورند</span>
+    </h1>
+    <p class="hero-subtitle">بیش از ۱۲۰ عطر اصل از برترین برندهای جهان</p>
+    <div class="hero-actions">
+      <a href="{{ url_for('products') }}" class="btn-primary btn-hero">
+        <span>کشف کنید</span>
+        <i class="fas fa-arrow-left"></i>
+      </a>
+      <a href="#featured-section" class="btn-ghost">
+        <i class="fas fa-play"></i>
+        <span>پیشنهاد ویژه</span>
+      </a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-item">
+        <span class="stat-number" data-target="120">0</span>
+        <span class="stat-label">محصول</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number" data-target="35">0</span>
+        <span class="stat-label">برند</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number" data-target="50000">0</span>
+        <span class="stat-label">مشتری راضی</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-scroll-hint">
+    <div class="scroll-mouse">
+      <div class="scroll-wheel"></div>
+    </div>
+    <span>اسکرول کنید</span>
+  </div>
+
+  <div class="hero-shapes">
+    <div class="shape-circle shape-1"></div>
+    <div class="shape-circle shape-2"></div>
+    <div class="shape-circle shape-3"></div>
+  </div>
+</section>
+
+<!-- ══ Marquee Strip ══════════════════════════════════════════════════════ -->
+<section class="marquee-strip">
+  <div class="marquee-inner">
+    <div class="marquee-track">
+      {% for brand in ['Chanel','Dior','Gucci','Lancôme','Tom Ford','Jo Malone','Byredo','YSL','Armani','Versace','Prada','Hermès','Burberry','Calvin Klein','Hugo Boss'] %}
+      <span class="marquee-item">✦ {{ brand }}</span>
+      {% endfor %}
+      {% for brand in ['Chanel','Dior','Gucci','Lancôme','Tom Ford','Jo Malone','Byredo','YSL','Armani','Versace','Prada','Hermès','Burberry','Calvin Klein','Hugo Boss'] %}
+      <span class="marquee-item">✦ {{ brand }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ══ Categories 3D Cards ════════════════════════════════════════════════ -->
+<section class="section categories-section" id="categories-section">
+  <div class="container">
+    <div class="section-header reveal-up">
+      <span class="section-tag">دسته‌بندی</span>
+      <h2 class="section-title">جهان عطر را کشف کنید</h2>
+      <p class="section-desc">از رایحه‌های شرقی تا گل‌های تازه اروپایی</p>
+    </div>
+
+    <div class="categories-grid">
+      <div class="cat-card cat-women reveal-left" onclick="location.href='{{ url_for('products', gender='women') }}'">
+        <div class="cat-card-inner">
+          <div class="cat-3d-scene">
+            <div class="bottle-3d bottle-women"></div>
+          </div>
+          <div class="cat-info">
+            <h3>زنانه</h3>
+            <p>عطرهای لطیف و گل‌دار</p>
+            <span class="cat-count">{{ categories[0].products|length if categories else '۶۰' }}+ محصول</span>
+          </div>
+          <div class="cat-bg-shape"></div>
+        </div>
+      </div>
+
+      <div class="cat-card cat-men reveal-up" onclick="location.href='{{ url_for('products', gender='men') }}'">
+        <div class="cat-card-inner">
+          <div class="cat-3d-scene">
+            <div class="bottle-3d bottle-men"></div>
+          </div>
+          <div class="cat-info">
+            <h3>مردانه</h3>
+            <p>رایحه‌های قدرتمند و چوبی</p>
+            <span class="cat-count">۴۵+ محصول</span>
+          </div>
+          <div class="cat-bg-shape"></div>
+        </div>
+      </div>
+
+      <div class="cat-card cat-unisex reveal-right" onclick="location.href='{{ url_for('products', gender='unisex') }}'">
+        <div class="cat-card-inner">
+          <div class="cat-3d-scene">
+            <div class="bottle-3d bottle-unisex"></div>
+          </div>
+          <div class="cat-info">
+            <h3>یونیسکس</h3>
+            <p>بدون مرز، برای همه</p>
+            <span class="cat-count">۱۵+ محصول</span>
+          </div>
+          <div class="cat-bg-shape"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ Featured Products (3D Scroll) ════════════════════════════════════ -->
+<section class="section featured-section" id="featured-section">
+  <div class="container">
+    <div class="section-header reveal-up">
+      <span class="section-tag">پیشنهاد ویژه</span>
+      <h2 class="section-title">محبوب‌ترین عطرها</h2>
+      <p class="section-desc">انتخاب هزاران مشتری راضی</p>
+      <a href="{{ url_for('products') }}" class="see-all-link">مشاهده همه <i class="fas fa-arrow-left"></i></a>
+    </div>
+
+    <div class="products-grid">
+      {% for product in featured %}
+      <div class="product-card reveal-up" style="--delay:{{ loop.index0 * 0.1 }}s">
+        <div class="product-card-inner" data-tilt>
+          <div class="product-image-wrap">
+            {% if product.discount_pct > 0 %}
+            <span class="badge badge-sale">{{ product.discount_pct }}% تخفیف</span>
+            {% endif %}
+            {% if product.is_new %}
+            <span class="badge badge-new">جدید</span>
+            {% endif %}
+            {% if product.is_bestseller %}
+            <span class="badge badge-best">پرفروش</span>
+            {% endif %}
+
+            <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy" class="product-img">
+            <img src="{{ product.image_url_2 or product.image_url }}" alt="{{ product.name }}" loading="lazy" class="product-img-hover">
+
+            <div class="product-actions-float">
+              <button class="action-btn wishlist-btn {% if product.id in wishlist_ids %}active{% endif %}"
+                      onclick="toggleWishlist({{ product.id }}, this)" title="علاقه‌مندی">
+                <i class="fas fa-heart"></i>
+              </button>
+              <a href="{{ url_for('product_detail', pid=product.id) }}" class="action-btn" title="مشاهده سریع">
+                <i class="fas fa-eye"></i>
+              </a>
+              <button class="action-btn" onclick="addToCart({{ product.id }})" title="افزودن به سبد">
+                <i class="fas fa-shopping-bag"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="product-info">
+            <span class="product-brand">{{ product.brand }}</span>
+            <h3 class="product-name">
+              <a href="{{ url_for('product_detail', pid=product.id) }}">{{ product.name }}</a>
+            </h3>
+            <div class="product-rating">
+              {% for i in range(5) %}
+              <i class="fas fa-star {% if i < product.rating|int %}star-filled{% elif i < product.rating %}star-half{% endif %}"></i>
+              {% endfor %}
+              <span>({{ product.reviews_count }})</span>
+            </div>
+            {% if product.top_note %}
+            <div class="product-notes">
+              <span class="note-tag">{{ product.top_note.split('،')[0] }}</span>
+            </div>
+            {% endif %}
+            <div class="product-price">
+              <span class="price-current">{{ '{:,.0f}'.format(product.price) }} تومان</span>
+              {% if product.original_price %}
+              <span class="price-original">{{ '{:,.0f}'.format(product.original_price) }}</span>
+              {% endif %}
+            </div>
+            <button class="btn-add-cart" onclick="addToCart({{ product.id }})">
+              <i class="fas fa-shopping-bag"></i> افزودن به سبد
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ══ 3D Parallax Banner ═════════════════════════════════════════════════ -->
+<section class="parallax-banner">
+  <div class="parallax-layer parallax-bg"></div>
+  <div class="parallax-content">
+    <div class="parallax-text reveal-up">
+      <h2>رایحه‌ای که <em>دنیا را</em> تسخیر می‌کند</h2>
+      <p>کالکشن جدید ۱۴۰۳ هم‌اکنون در دسترس است</p>
+      <a href="{{ url_for('products', sort='newest') }}" class="btn-primary">مشاهده کالکشن جدید</a>
+    </div>
+    <div class="parallax-bottle">
+      <div class="floating-bottle">
+        <div class="bottle-glow"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ New Arrivals (Horizontal Scroll) ══════════════════════════════════ -->
+<section class="section new-arrivals-section">
+  <div class="container">
+    <div class="section-header reveal-up">
+      <span class="section-tag">جدیدترین‌ها</span>
+      <h2 class="section-title">تازه‌واردها</h2>
+      <p class="section-desc">آخرین عطرهایی که به خانواده لوکس پرفیوم پیوستند</p>
+      <a href="{{ url_for('products', sort='newest') }}" class="see-all-link">مشاهده همه <i class="fas fa-arrow-left"></i></a>
+    </div>
+  </div>
+
+  <div class="horizontal-scroll-wrap">
+    <div class="horizontal-scroll-track" id="newArrivalsTrack">
+      {% for product in new_arrivals %}
+      <div class="h-product-card">
+        <div class="h-product-img">
+          <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy">
+          <div class="h-product-overlay">
+            <a href="{{ url_for('product_detail', pid=product.id) }}" class="btn-view">مشاهده</a>
+          </div>
+        </div>
+        <div class="h-product-info">
+          <span class="product-brand">{{ product.brand }}</span>
+          <h4><a href="{{ url_for('product_detail', pid=product.id) }}">{{ product.name }}</a></h4>
+          <div class="product-price">
+            <span class="price-current">{{ '{:,.0f}'.format(product.price) }} تومان</span>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <button class="h-scroll-btn h-scroll-prev" id="hScrollPrev"><i class="fas fa-chevron-right"></i></button>
+    <button class="h-scroll-btn h-scroll-next" id="hScrollNext"><i class="fas fa-chevron-left"></i></button>
+  </div>
+</section>
+
+<!-- ══ Bestsellers Showcase ═══════════════════════════════════════════════ -->
+<section class="section bestsellers-section" id="brands-section">
+  <div class="container">
+    <div class="section-header reveal-up">
+      <span class="section-tag">پرفروش‌ترین‌ها</span>
+      <h2 class="section-title">انتخاب مشتریان ما</h2>
+    </div>
+
+    <div class="bestsellers-showcase">
+      {% for product in bestsellers %}
+      <div class="showcase-item reveal-{{ loop.cycle('left','up','up','right') }}">
+        <div class="showcase-number">{{ '%02d'|format(loop.index) }}</div>
+        <div class="showcase-img">
+          <img src="{{ product.image_url }}" alt="{{ product.name }}">
+          <div class="showcase-glow" style="background: {{ product.color_hex }}44;"></div>
+        </div>
+        <div class="showcase-info">
+          <span class="product-brand">{{ product.brand }}</span>
+          <h3>{{ product.name }}</h3>
+          <div class="product-rating">
+            {% for i in range(5) %}
+            <i class="fas fa-star {% if i < product.rating|int %}star-filled{% endif %}"></i>
+            {% endfor %}
+            <span>{{ product.rating }}</span>
+          </div>
+          <div class="product-price">
+            <span class="price-current">{{ '{:,.0f}'.format(product.price) }} تومان</span>
+          </div>
+          <div class="showcase-actions">
+            <button onclick="addToCart({{ product.id }})" class="btn-add-cart">افزودن به سبد</button>
+            <a href="{{ url_for('product_detail', pid=product.id) }}" class="btn-ghost-sm">جزئیات</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ══ Scent Wheel Section ════════════════════════════════════════════════ -->
+<section class="section scent-section">
+  <div class="container">
+    <div class="scent-grid">
+      <div class="scent-text reveal-right">
+        <span class="section-tag">راهنمای عطر</span>
+        <h2>چرخه رایحه‌ها</h2>
+        <p>هر عطر از سه لایه نت تشکیل شده: نت سر که اولین احساس را می‌آفریند، نت قلب که ماهیت اصلی عطر است، و نت پایه که ماندگاری را تضمین می‌کند.</p>
+        <div class="scent-features">
+          <div class="scent-feat">
+            <div class="scent-icon" style="background:#FFE0A3">🌸</div>
+            <div>
+              <h4>نت سر (Top Notes)</h4>
+              <p>اولین ۱۵-۳۰ دقیقه</p>
+            </div>
+          </div>
+          <div class="scent-feat">
+            <div class="scent-icon" style="background:#FFB3C6">🌹</div>
+            <div>
+              <h4>نت قلب (Heart Notes)</h4>
+              <p>۳۰ دقیقه تا ۴ ساعت</p>
+            </div>
+          </div>
+          <div class="scent-feat">
+            <div class="scent-icon" style="background:#C8B89A">🌿</div>
+            <div>
+              <h4>نت پایه (Base Notes)</h4>
+              <p>تا ۸ ساعت و بیشتر</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scent-wheel reveal-left">
+        <canvas id="scentCanvas" width="400" height="400"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ Testimonials ═══════════════════════════════════════════════════════ -->
+<section class="section testimonials-section">
+  <div class="container">
+    <div class="section-header reveal-up">
+      <span class="section-tag">نظرات مشتریان</span>
+      <h2 class="section-title">آن‌ها چه می‌گویند</h2>
+    </div>
+
+    <div class="swiper testimonial-swiper">
+      <div class="swiper-wrapper">
+        {% set testimonials = [
+          ('سارا محمدی', 'تهران', 5, 'Chanel No.5 واقعاً بی‌نظیره! از سایت خوندم که اصله و واقعاً اصله. بسته‌بندی فوق‌العاده زیبا بود.', 'S'),
+          ('علی رضایی', 'اصفهان', 5, 'Sauvage دیور رو سفارش دادم. عطر کاملاً اورجینال بود. ارسال سریع و بسته‌بندی ایمن. قطعاً دوباره خرید می‌کنم.', 'A'),
+          ('مریم حسینی', 'مشهد', 5, 'برای اولین بار از این سایت خرید کردم. کیفیت عطرها عالی و قیمت‌ها منصفانه. پشتیبانی هم خیلی خوب بود.', 'M'),
+          ('رضا کریمی', 'شیراز', 4, 'Tom Ford Black Orchid رو گرفتم. ماندگاری باورنکردنی داره! فقط کمی گران بود ولی ارزشش رو داشت.', 'R'),
+          ('فاطمه نوری', 'تبریز', 5, 'Jo Malone رو برای هدیه گرفتم. جعبه‌بندی و روبان‌بندی فوق‌العاده بود. طرف هم خیلی خوشحال شد!', 'F'),
+        ] %}
+        {% for name, city, stars, text, initial in testimonials %}
+        <div class="swiper-slide">
+          <div class="testimonial-card">
+            <div class="testimonial-stars">
+              {% for i in range(stars) %}<i class="fas fa-star"></i>{% endfor %}
+            </div>
+            <p class="testimonial-text">"{{ text }}"</p>
+            <div class="testimonial-author">
+              <div class="author-avatar">{{ initial }}</div>
+              <div>
+                <strong>{{ name }}</strong>
+                <span>{{ city }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="swiper-pagination"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ Features Bar ════════════════════════════════════════════════════════ -->
+<section class="features-bar">
+  <div class="container">
+    <div class="features-grid">
+      <div class="feature-item reveal-up">
+        <div class="feature-icon"><i class="fas fa-certificate"></i></div>
+        <div class="feature-text">
+          <h4>اصالت ۱۰۰٪</h4>
+          <p>همه محصولات اصل تضمین‌شده</p>
+        </div>
+      </div>
+      <div class="feature-item reveal-up" style="--delay:.1s">
+        <div class="feature-icon"><i class="fas fa-shipping-fast"></i></div>
+        <div class="feature-text">
+          <h4>ارسال سریع</h4>
+          <p>۱-۳ روز کاری در سراسر ایران</p>
+        </div>
+      </div>
+      <div class="feature-item reveal-up" style="--delay:.2s">
+        <div class="feature-icon"><i class="fas fa-undo-alt"></i></div>
+        <div class="feature-text">
+          <h4>بازگشت آسان</h4>
+          <p>۷ روز ضمانت بازگشت کالا</p>
+        </div>
+      </div>
+      <div class="feature-item reveal-up" style="--delay:.3s">
+        <div class="feature-icon"><i class="fas fa-lock"></i></div>
+        <div class="feature-text">
+          <h4>پرداخت امن</h4>
+          <p>درگاه پرداخت رمزنگاری‌شده</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/hero3d.js') }}"></script>
+<script>
+// Counter animation
+document.querySelectorAll('.stat-number').forEach(el => {
+  const target = parseInt(el.dataset.target);
+  let current = 0;
+  const step = target / 60;
+  const update = () => {
+    current = Math.min(current + step, target);
+    el.textContent = current >= 1000 ? Math.floor(current).toLocaleString('fa-IR') : Math.floor(current);
+    if (current < target) requestAnimationFrame(update);
+  };
+  setTimeout(update, 1500);
+});
+
+// Testimonial Swiper
+new Swiper('.testimonial-swiper', {
+  loop: true,
+  autoplay: { delay: 4000, disableOnInteraction: false },
+  slidesPerView: 1,
+  spaceBetween: 30,
+  breakpoints: {
+    768: { slidesPerView: 2 },
+    1024: { slidesPerView: 3 },
+  },
+  pagination: { el: '.swiper-pagination', clickable: true },
+});
+
+// Horizontal scroll
+const track = document.getElementById('newArrivalsTrack');
+document.getElementById('hScrollNext')?.addEventListener('click', () => {
+  track.scrollBy({ left: -320, behavior: 'smooth' });
+});
+document.getElementById('hScrollPrev')?.addEventListener('click', () => {
+  track.scrollBy({ left: 320, behavior: 'smooth' });
+});
+
+// Scent wheel canvas
+const sc = document.getElementById('scentCanvas');
+if(sc) {
+  const ctx = sc.getContext('2d');
+  const cx = 200, cy = 200, r = 160;
+  const segments = [
+    { label: 'گل‌دار', color: '#FFB3C6', angle: 0 },
+    { label: 'چوبی', color: '#C8A882', angle: Math.PI*2/6 },
+    { label: 'مرکباتی', color: '#FFD700', angle: Math.PI*4/6 },
+    { label: 'شرقی', color: '#8B4513', angle: Math.PI*6/6 },
+    { label: 'تازه', color: '#90EE90', angle: Math.PI*8/6 },
+    { label: 'آبی', color: '#87CEEB', angle: Math.PI*10/6 },
+  ];
+  let rot = 0;
+  function drawWheel() {
+    ctx.clearRect(0,0,400,400);
+    segments.forEach((s, i) => {
+      const start = s.angle + rot;
+      const end = start + Math.PI*2/6;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, end);
+      ctx.closePath();
+      ctx.fillStyle = s.color + 'CC';
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(start + Math.PI/6);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#333';
+      ctx.font = 'bold 14px Vazirmatn';
+      ctx.fillText(s.label, r - 20, 6);
+      ctx.restore();
+    });
+    // center circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, 50, 0, Math.PI*2);
+    ctx.fillStyle = '#FAFAF7';
+    ctx.fill();
+    ctx.strokeStyle = '#D4AF37';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#D4AF37';
+    ctx.font = 'bold 18px Playfair Display';
+    ctx.textAlign = 'center';
+    ctx.fillText('LUX', cx, cy + 6);
+    rot += 0.003;
+    requestAnimationFrame(drawWheel);
+  }
+  drawWheel();
+}
+</script>
+{% endblock %}

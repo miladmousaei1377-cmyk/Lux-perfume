@@ -1,0 +1,254 @@
+{% extends 'base.html' %}
+{% block title %}محصولات | Lux Perfume{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+  <div class="page-header-bg"></div>
+  <div class="container">
+    <nav class="breadcrumb">
+      <a href="{{ url_for('index') }}">خانه</a>
+      <i class="fas fa-chevron-left"></i>
+      <span>محصولات</span>
+    </nav>
+    <h1>{{ request.args.get('q', 'همه محصولات') if request.args.get('q') else
+        'عطرهای ' + (request.args.get('gender','همه') | replace('women','زنانه') | replace('men','مردانه') | replace('unisex','یونیسکس') | replace('همه','لوکس')) }}</h1>
+  </div>
+</div>
+
+<section class="products-page">
+  <div class="container">
+    <div class="products-layout">
+
+      <!-- Sidebar Filters -->
+      <aside class="filters-sidebar" id="filtersSidebar">
+        <div class="filters-header">
+          <h3><i class="fas fa-sliders-h"></i> فیلتر محصولات</h3>
+          <button class="clear-filters" onclick="clearFilters()">پاک‌کردن</button>
+        </div>
+
+        <form method="GET" action="{{ url_for('products') }}" id="filterForm">
+          <!-- Search -->
+          <div class="filter-group">
+            <label>جستجو</label>
+            <div class="filter-search">
+              <input type="text" name="q" value="{{ request.args.get('q','') }}" placeholder="نام عطر یا برند...">
+              <i class="fas fa-search"></i>
+            </div>
+          </div>
+
+          <!-- Category -->
+          <div class="filter-group">
+            <label>دسته‌بندی</label>
+            {% for cat in categories %}
+            <label class="filter-check">
+              <input type="radio" name="category" value="{{ cat.id }}"
+                     {% if request.args.get('category')|int == cat.id %}checked{% endif %}>
+              <span class="checkmark"></span>
+              {{ cat.name_fa }}
+            </label>
+            {% endfor %}
+          </div>
+
+          <!-- Gender -->
+          <div class="filter-group">
+            <label>جنسیت</label>
+            {% for g, label in [('women','زنانه'),('men','مردانه'),('unisex','یونیسکس')] %}
+            <label class="filter-check">
+              <input type="radio" name="gender" value="{{ g }}"
+                     {% if request.args.get('gender') == g %}checked{% endif %}>
+              <span class="checkmark"></span>
+              {{ label }}
+            </label>
+            {% endfor %}
+          </div>
+
+          <!-- Price Range -->
+          <div class="filter-group">
+            <label>محدوده قیمت (تومان)</label>
+            <div class="price-range">
+              <input type="range" id="priceRange" min="0" max="10000000" step="100000"
+                     value="{{ request.args.get('max_price', 10000000) }}" oninput="updatePrice(this.value)">
+              <div class="price-labels">
+                <span>۰</span>
+                <span id="priceDisplay">{{ request.args.get('max_price', '۱۰٬۰۰۰٬۰۰۰') }}</span>
+              </div>
+            </div>
+            <input type="hidden" name="max_price" id="maxPriceInput" value="{{ request.args.get('max_price', 10000000) }}">
+          </div>
+
+          <!-- Sort -->
+          <div class="filter-group">
+            <label>مرتب‌سازی</label>
+            <select name="sort" class="filter-select" onchange="this.form.submit()">
+              <option value="newest" {% if request.args.get('sort','newest')=='newest' %}selected{% endif %}>جدیدترین</option>
+              <option value="price_asc" {% if request.args.get('sort')=='price_asc' %}selected{% endif %}>ارزان‌ترین</option>
+              <option value="price_desc" {% if request.args.get('sort')=='price_desc' %}selected{% endif %}>گران‌ترین</option>
+              <option value="rating" {% if request.args.get('sort')=='rating' %}selected{% endif %}>بهترین امتیاز</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn-primary btn-full">اعمال فیلتر</button>
+        </form>
+      </aside>
+
+      <!-- Products Content -->
+      <div class="products-content">
+        <!-- Toolbar -->
+        <div class="products-toolbar">
+          <div class="toolbar-right">
+            <span class="results-count">{{ pagination.total }} محصول یافت شد</span>
+          </div>
+          <div class="toolbar-left">
+            <div class="view-toggle">
+              <button class="view-btn active" id="gridView" onclick="setView('grid')">
+                <i class="fas fa-th"></i>
+              </button>
+              <button class="view-btn" id="listView" onclick="setView('list')">
+                <i class="fas fa-list"></i>
+              </button>
+            </div>
+            <button class="filter-toggle-btn" id="filterToggle" onclick="toggleFilters()">
+              <i class="fas fa-sliders-h"></i> فیلتر
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Filters Tags -->
+        <div class="active-filters" id="activeFilters">
+          {% if request.args.get('q') %}
+          <span class="filter-tag">جستجو: {{ request.args.get('q') }} <a href="?">×</a></span>
+          {% endif %}
+          {% if request.args.get('gender') %}
+          <span class="filter-tag">جنسیت: {{ request.args.get('gender')|replace('women','زنانه')|replace('men','مردانه')|replace('unisex','یونیسکس') }}
+            <a href="?">×</a></span>
+          {% endif %}
+        </div>
+
+        <!-- Products Grid -->
+        {% if products %}
+        <div class="products-grid" id="productsGrid">
+          {% for product in products %}
+          <div class="product-card" style="--delay:{{ loop.index0 * 0.05 }}s">
+            <div class="product-card-inner" data-tilt>
+              <div class="product-image-wrap">
+                {% if product.discount_pct > 0 %}
+                <span class="badge badge-sale">{{ product.discount_pct }}% تخفیف</span>
+                {% endif %}
+                {% if product.is_new %}
+                <span class="badge badge-new">جدید</span>
+                {% endif %}
+                {% if product.is_bestseller %}
+                <span class="badge badge-best">پرفروش</span>
+                {% endif %}
+
+                <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy" class="product-img">
+                <img src="{{ product.image_url_2 or product.image_url }}" alt="{{ product.name }}" loading="lazy" class="product-img-hover">
+
+                <div class="product-actions-float">
+                  <button class="action-btn wishlist-btn {% if product.id in wishlist_ids %}active{% endif %}"
+                          onclick="toggleWishlist({{ product.id }}, this)">
+                    <i class="fas fa-heart"></i>
+                  </button>
+                  <a href="{{ url_for('product_detail', pid=product.id) }}" class="action-btn">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                  <button class="action-btn" onclick="addToCart({{ product.id }})">
+                    <i class="fas fa-shopping-bag"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="product-info">
+                <span class="product-brand">{{ product.brand }}</span>
+                <h3 class="product-name">
+                  <a href="{{ url_for('product_detail', pid=product.id) }}">{{ product.name }}</a>
+                </h3>
+                <div class="product-rating">
+                  {% for i in range(5) %}
+                  <i class="fas fa-star {% if i < product.rating|int %}star-filled{% endif %}"></i>
+                  {% endfor %}
+                  <span>({{ product.reviews_count }})</span>
+                </div>
+                <div class="product-meta-small">
+                  {% if product.size_ml %}<span><i class="fas fa-flask"></i> {{ product.size_ml }}ml</span>{% endif %}
+                  {% if product.gender %}<span><i class="fas fa-{% if product.gender=='women' %}venus{% elif product.gender=='men' %}mars{% else %}transgender{% endif %}"></i></span>{% endif %}
+                </div>
+                <div class="product-price">
+                  <span class="price-current">{{ '{:,.0f}'.format(product.price) }} تومان</span>
+                  {% if product.original_price %}
+                  <span class="price-original">{{ '{:,.0f}'.format(product.original_price) }}</span>
+                  {% endif %}
+                </div>
+                <button class="btn-add-cart" onclick="addToCart({{ product.id }})">
+                  <i class="fas fa-shopping-bag"></i> افزودن به سبد
+                </button>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if pagination.pages > 1 %}
+        <div class="pagination">
+          {% if pagination.has_prev %}
+          <a href="{{ url_for('products', page=pagination.prev_num, **request.args) }}" class="page-btn">
+            <i class="fas fa-chevron-right"></i>
+          </a>
+          {% endif %}
+
+          {% for page in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page %}
+            <a href="{{ url_for('products', page=page, **request.args) }}"
+               class="page-btn {% if page == pagination.page %}active{% endif %}">{{ page }}</a>
+            {% else %}
+            <span class="page-dots">...</span>
+            {% endif %}
+          {% endfor %}
+
+          {% if pagination.has_next %}
+          <a href="{{ url_for('products', page=pagination.next_num, **request.args) }}" class="page-btn">
+            <i class="fas fa-chevron-left"></i>
+          </a>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state">
+          <div class="empty-icon"><i class="fas fa-search"></i></div>
+          <h3>محصولی یافت نشد</h3>
+          <p>فیلترها را تغییر دهید یا جستجوی جدیدی انجام دهید</p>
+          <a href="{{ url_for('products') }}" class="btn-primary">همه محصولات</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setView(v) {
+  const grid = document.getElementById('productsGrid');
+  grid?.classList.toggle('list-view', v === 'list');
+  document.getElementById('gridView').classList.toggle('active', v === 'grid');
+  document.getElementById('listView').classList.toggle('active', v === 'list');
+}
+function toggleFilters() {
+  document.getElementById('filtersSidebar').classList.toggle('open');
+}
+function clearFilters() {
+  window.location.href = '{{ url_for("products") }}';
+}
+function updatePrice(val) {
+  const n = parseInt(val);
+  document.getElementById('priceDisplay').textContent = n.toLocaleString('fa-IR');
+  document.getElementById('maxPriceInput').value = n;
+}
+</script>
+{% endblock %}

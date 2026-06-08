@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}سفارش‌های من | Lux Perfume{% endblock %}
+
+{% block content %}
+<div class="page-header page-header-sm">
+  <div class="container">
+    <h1>سفارش‌های من</h1>
+  </div>
+</div>
+
+<section class="orders-section">
+  <div class="container">
+    {% if orders %}
+    <div class="orders-list">
+      {% for order in orders %}
+      <div class="order-card">
+        <div class="order-card-header">
+          <div class="order-header-right">
+            <span class="order-code"><i class="fas fa-hashtag"></i> {{ order.tracking_code }}</span>
+            <span class="order-date"><i class="fas fa-calendar"></i> {{ order.created_at.strftime('%Y/%m/%d') }}</span>
+          </div>
+          <div class="order-header-left">
+            <span class="status-badge status-{{ order.status }}">
+              {{ order.status|replace('pending','در انتظار')|replace('processing','در حال پردازش')|replace('shipped','ارسال شده')|replace('delivered','تحویل داده شده')|replace('cancelled','لغو شده') }}
+            </span>
+            <span class="order-total">{{ '{:,.0f}'.format(order.total) }} تومان</span>
+          </div>
+        </div>
+        <div class="order-card-body">
+          <div class="order-items-row">
+            {% for item in order.items %}
+            <div class="order-thumb">
+              <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}">
+              <span class="order-qty-badge">{{ item.quantity }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="order-card-actions">
+            <a href="#" class="btn-ghost-sm">جزئیات سفارش</a>
+            {% if order.status == 'pending' %}
+            <button class="btn-ghost-sm text-danger">لغو سفارش</button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <i class="fas fa-box-open"></i>
+      <h2>سفارشی ندارید</h2>
+      <p>هنوز هیچ سفارشی ثبت نکرده‌اید</p>
+      <a href="{{ url_for('products') }}" class="btn-primary">شروع خرید</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

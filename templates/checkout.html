@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% block title %}تکمیل خرید | Lux Perfume{% endblock %}
+
+{% block content %}
+
+<div class="page-header page-header-sm">
+  <div class="container">
+    <nav class="breadcrumb">
+      <a href="{{ url_for('cart') }}">سبد خرید</a>
+      <i class="fas fa-chevron-left"></i>
+      <span>تکمیل خرید</span>
+    </nav>
+    <h1>تکمیل خرید</h1>
+  </div>
+</div>
+
+<!-- Checkout Steps -->
+<div class="checkout-steps">
+  <div class="step active">
+    <div class="step-icon"><i class="fas fa-map-marker-alt"></i></div>
+    <span>آدرس</span>
+  </div>
+  <div class="step-line active"></div>
+  <div class="step active">
+    <div class="step-icon"><i class="fas fa-credit-card"></i></div>
+    <span>پرداخت</span>
+  </div>
+  <div class="step-line"></div>
+  <div class="step">
+    <div class="step-icon"><i class="fas fa-check"></i></div>
+    <span>تأیید</span>
+  </div>
+</div>
+
+<section class="checkout-section">
+  <div class="container">
+    <form method="POST" class="checkout-form" onsubmit="return validateCheckout()">
+      <div class="checkout-layout">
+
+        <!-- Checkout Form -->
+        <div class="checkout-main">
+
+          <!-- Shipping Info -->
+          <div class="checkout-card">
+            <h3><i class="fas fa-map-marker-alt"></i> اطلاعات ارسال</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>نام و نام خانوادگی *</label>
+                <input type="text" name="name" value="{{ current_user.name }}" required placeholder="نام کامل گیرنده">
+              </div>
+              <div class="form-group">
+                <label>شماره موبایل *</label>
+                <input type="tel" name="phone" value="{{ current_user.phone or '' }}" required placeholder="۰۹۱۲۳۴۵۶۷۸۹">
+              </div>
+              <div class="form-group form-full">
+                <label>آدرس کامل *</label>
+                <textarea name="address" required placeholder="استان، شهر، خیابان، پلاک، کد پستی" rows="3">{{ current_user.address or '' }}</textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment Method -->
+          <div class="checkout-card">
+            <h3><i class="fas fa-credit-card"></i> روش پرداخت</h3>
+            <div class="payment-methods">
+              <label class="payment-option">
+                <input type="radio" name="payment" value="online" checked>
+                <div class="payment-card">
+                  <i class="fas fa-credit-card"></i>
+                  <div>
+                    <strong>پرداخت آنلاین</strong>
+                    <span>درگاه بانکی امن</span>
+                  </div>
+                  <div class="payment-icons">
+                    <i class="fab fa-cc-visa"></i>
+                    <i class="fab fa-cc-mastercard"></i>
+                  </div>
+                </div>
+              </label>
+
+              <label class="payment-option">
+                <input type="radio" name="payment" value="cod">
+                <div class="payment-card">
+                  <i class="fas fa-money-bill-wave"></i>
+                  <div>
+                    <strong>پرداخت در محل</strong>
+                    <span>هنگام تحویل سفارش</span>
+                  </div>
+                </div>
+              </label>
+
+              <label class="payment-option">
+                <input type="radio" name="payment" value="transfer">
+                <div class="payment-card">
+                  <i class="fas fa-university"></i>
+                  <div>
+                    <strong>کارت به کارت</strong>
+                    <span>واریز مستقیم به حساب</span>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div class="checkout-card">
+            <h3><i class="fas fa-sticky-note"></i> توضیحات سفارش (اختیاری)</h3>
+            <textarea name="notes" placeholder="توضیحات اضافه..." rows="3" style="width:100%;padding:12px;border:1px solid #e0e0e0;border-radius:12px;font-family:Vazirmatn;font-size:14px;resize:none;"></textarea>
+          </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="checkout-summary">
+          <div class="checkout-card">
+            <h3>خلاصه سفارش</h3>
+
+            <div class="order-items-mini">
+              {% for item in items %}
+              <div class="order-item-mini">
+                <div class="order-img-mini">
+                  <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}">
+                  <span class="order-qty-badge">{{ item.quantity }}</span>
+                </div>
+                <div class="order-info-mini">
+                  <span class="order-brand-mini">{{ item.product.brand }}</span>
+                  <span>{{ item.product.name }}</span>
+                </div>
+                <div class="order-price-mini">
+                  {{ '{:,.0f}'.format(item.product.price * item.quantity) }}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+
+            <div class="summary-rows">
+              <div class="summary-row">
+                <span>جمع محصولات</span>
+                <span>{{ '{:,.0f}'.format(total) }} تومان</span>
+              </div>
+              <div class="summary-row">
+                <span>هزینه ارسال</span>
+                <span>{% if shipping == 0 %}رایگان{% else %}{{ '{:,.0f}'.format(shipping) }} تومان{% endif %}</span>
+              </div>
+              <div class="summary-row summary-total">
+                <span>مجموع کل</span>
+                <span>{{ '{:,.0f}'.format(total + shipping) }} تومان</span>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary btn-checkout btn-full">
+              <i class="fas fa-lock"></i>
+              ثبت و پرداخت سفارش
+            </button>
+
+            <div class="cart-trust">
+              <i class="fas fa-shield-alt"></i>
+              <span>پرداخت امن با رمزنگاری SSL</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function validateCheckout() {
+  const name = document.querySelector('[name="name"]').value;
+  const phone = document.querySelector('[name="phone"]').value;
+  const address = document.querySelector('[name="address"]').value;
+  if (!name || !phone || !address) {
+    showToast('لطفاً همه فیلدهای ضروری را پر کنید', 'error');
+    return false;
+  }
+  return true;
+}
+</script>
+{% endblock %}
